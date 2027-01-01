@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShatterZing — Privacy Policy</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      padding: 24px 16px 48px;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; color: var(--accent); }
+    h2 { margin-top: 28px; font-size: 19px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .updated { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    a { color: #0284c7; }
+    .callout {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 18px 0;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.92em;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ShatterZing Privacy Policy</h1>
+    <div class="updated">
+      Effective Date: December 31, 2026 &nbsp;|&nbsp; Package: <code>com.aistudio.claydiscblitz.k7m2p</code>
+    </div>
+
+    <p>
+      This Privacy Policy describes how <strong>ShatterZing</strong> ("the App") collects, uses, stores,
+      and protects information when you play on Android. If you have any questions, contact us at
+      <a href="mailto:eshraf.choudhury@gmail.com">eshraf.choudhury@gmail.com</a>.
+    </p>
+
+    <div class="callout">
+      <strong>Summary:</strong> You can play Solo Practice, Daily Challenge, and local Quick Match without creating an account.
+      ShatterZing contains <strong>no advertising SDKs</strong>, <strong>no AI/LLM API calls</strong>, and
+      does <strong>not sell your personal data</strong>.
+    </div>
+
+    <h2>1. Information We Collect</h2>
+    <p><strong>A. Guest Play (Local on Your Device)</strong></p>
+    <ul>
+      <li>When playing without signing in, your display name, high score, unlocked cosmetics, daily challenge progress,
+          7-day login streak, daily missions, Zing Pass progress, referral code state, and local invite counters are stored
+          locally in Android <code>SharedPreferences</code> on your device.</li>
+    </ul>
+
+    <p><strong>B. Optional Google Sign-In &amp; Cloud Sync (Firebase)</strong></p>
+    <ul>
+      <li>If you choose to sign in with Google (via Android Credential Manager and Firebase Authentication), we store:
+        <ul>
+          <li><strong>Account Identifiers:</strong> Firebase User ID (UID), email address, and display name (max 18 characters).</li>
+          <li><strong>Public Player Card:</strong> Display name, generated 6-character Friend Code, skill rating, rank tier, and total wins (used for Friend Code lookup and the Top-10 leaderboard).</li>
+          <li><strong>Game Progress:</strong> High score, wallet coins, total matches played, total wins, total discs shot, and best combo.</li>
+          <li><strong>Social Interactions:</strong> Mutual friend list entries, friend requests, and coin gift records (amount and an optional note up to 40 characters).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <p><strong>C. Online Multiplayer Relay (Transient State Only)</strong></p>
+    <ul>
+      <li>Real-time room matchmaking and live matches exchange temporary gameplay state (display name, room code, score, lives, preset emoji taunts, and optional public UID/friend code) over encrypted TLS MQTT WebSockets (<code>wss://broker.emqx.io:8084/mqtt</code> and fallback <code>wss://broker.hivemq.com:8884/mqtt</code>).</li>
+      <li>There is no open free-form chat, voice chat, or photo upload feature.</li>
+    </ul>
+
+    <p><strong>D. In-App Purchases (Google Play Billing)</strong></p>
+    <ul>
+      <li>All payments for coin packs, bundles, or passes are processed exclusively by <strong>Google Play Billing</strong>.</li>
+      <li>ShatterZing never receives, collects, or stores your credit card, debit card, or banking information. Purchase tokens are cached locally solely to prevent duplicate coin grants.</li>
+    </ul>
+
+    <h2>2. Permissions Used</h2>
+    <ul>
+      <li><code>INTERNET</code> and <code>ACCESS_NETWORK_STATE</code> — required for online multiplayer rooms, optional Google Sign-In / cloud save, and Google Play Billing.</li>
+      <li>ShatterZing does <strong>not</strong> request camera, microphone, location, contacts, SMS, call log, notification, or broad storage/photo permissions.</li>
+      <li>Sharing Victory Card images uses Android's zero-permission <code>FileProvider</code> with a temporary app cache file.</li>
+    </ul>
+
+    <h2>3. How We Use Information</h2>
+    <ul>
+      <li>To authenticate your account and sync your saved game progress across devices.</li>
+      <li>To power online matchmaking, private rooms, friend connections, coin gifts, and the Top-10 leaderboard.</li>
+      <li>To process and verify optional Google Play in-app purchases.</li>
+      <li>To prevent fraud or abuse and maintain app stability.</li>
+    </ul>
+
+    <h2>4. Data Sharing &amp; Advertising</h2>
+    <ul>
+      <li>We do <strong>not</strong> sell, rent, or trade your personal information.</li>
+      <li>We do <strong>not</strong> display third-party advertisements or include ad monetization/mediation SDKs.</li>
+      <li>Data is shared only with essential service providers needed to operate the requested features: Google Firebase (Auth &amp; Cloud Firestore), Google Play Billing, and public TLS MQTT WebSocket relays for live match sync.</li>
+    </ul>
+
+    <h2>5. Data Security &amp; Encryption</h2>
+    <ul>
+      <li>All network communication is encrypted in transit using HTTPS / TLS / WSS.</li>
+      <li>Cloud Firestore access is protected by strict server-side security rules so private user profiles and wallets can only be read or modified by the authenticated owner.</li>
+    </ul>
+
+    <h2>6. Account &amp; Data Deletion</h2>
+    <p>
+      You can delete your ShatterZing cloud profile immediately inside the app or request deletion online.
+      Please visit our <a href="./delete-account.html">Account &amp; Data Deletion page</a> for full instructions.
+    </p>
+
+    <h2>7. Children's Privacy</h2>
+    <p>
+      ShatterZing is intended for general audiences aged <strong>13 and older</strong>. We do not knowingly collect personal
+      information from children under 13. If you believe a child under 13 has provided personal data, please contact us
+      at <a href="mailto:eshraf.choudhury@gmail.com">eshraf.choudhury@gmail.com</a> so we can delete it promptly.
+    </p>
+
+    <h2>8. Changes to This Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated effective date.
+    </p>
+
+    <h2>9. Contact</h2>
+    <p>
+      Developer Email: <a href="mailto:eshraf.choudhury@gmail.com">eshraf.choudhury@gmail.com</a>
+    </p>
+  </main>
+</body>
+</html>

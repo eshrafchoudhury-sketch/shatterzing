@@ -1,0 +1,309 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidFriendCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 8 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isBoundedInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isAcceptedRequestBetween(uidA, uidB) {
+      let pathAB = /databases/$(database)/documents/friend_requests/$(uidA + '_' + uidB);
+      let pathBA = /databases/$(database)/documents/friend_requests/$(uidB + '_' + uidA);
+      return (existsAfter(pathAB) && getAfter(pathAB).data.status == 'ACCEPTED') ||
+             (existsAfter(pathBA) && getAfter(pathBA).data.status == 'ACCEPTED');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidPlayerProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 18 &&
+             isBoundedInt(data.highScore, 0, 10000000) &&
+             isBoundedInt(data.walletCoins, 0, 10000000) &&
+             isBoundedInt(data.totalMatchesPlayed, 0, 1000000) &&
+             isBoundedInt(data.totalWins, 0, 1000000) &&
+             isBoundedInt(data.totalDiscsShot, 0, 100000000) &&
+             isBoundedInt(data.bestCombo, 0, 100000) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidPublicPlayerCard(data, pathUid) {
+      return data.userId is string &&
+             data.userId == pathUid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 18 &&
+             isValidFriendCode(data.friendCode) &&
+             isBoundedInt(data.skillRating, 0, 10000) &&
+             data.rankTier in ['ROOKIE', 'SHARPSHOOTER', 'ACE', 'LEGEND'] &&
+             isBoundedInt(data.totalWins, 0, 1000000) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidFriendEntry(data, friendUid) {
+      return data.friendUid is string &&
+             data.friendUid == friendUid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 18 &&
+             isValidFriendCode(data.friendCode) &&
+             isBoundedInt(data.skillRating, 0, 10000) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidFriendRequest(data) {
+      return data.fromUid is string &&
+             isValidId(data.fromUid) &&
+             data.fromName is string &&
+             data.fromName.size() >= 1 &&
+             data.fromName.size() <= 18 &&
+             isValidFriendCode(data.fromFriendCode) &&
+             isBoundedInt(data.fromSkill, 0, 10000) &&
+             data.toUid is string &&
+             isValidId(data.toUid) &&
+             data.fromUid != data.toUid &&
+             data.status in ['PENDING', 'ACCEPTED', 'DECLINED'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCoinGift(data) {
+      return data.fromUid is string &&
+             isValidId(data.fromUid) &&
+             data.fromName is string &&
+             data.fromName.size() >= 1 &&
+             data.fromName.size() <= 18 &&
+             data.toUid is string &&
+             isValidId(data.toUid) &&
+             data.fromUid != data.toUid &&
+             isBoundedInt(data.amount, 5, 500) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 40)) &&
+             data.status in ['PENDING', 'CLAIMED'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Private Per-User Game Account Profile ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'displayName',
+                         'highScore',
+                         'walletCoins',
+                         'totalMatchesPlayed',
+                         'totalWins',
+                         'totalDiscsShot',
+                         'bestCombo',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'displayName',
+                         'highScore',
+                         'walletCoins',
+                         'totalMatchesPlayed',
+                         'totalWins',
+                         'totalDiscsShot',
+                         'bestCombo',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName',
+                         'highScore',
+                         'walletCoins',
+                         'totalMatchesPlayed',
+                         'totalWins',
+                         'totalDiscsShot',
+                         'bestCombo',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // --- Private Accepted Friends Subcollection ---
+      match /friends/{friendUid} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(friendUid) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(friendUid) &&
+                         userId != friendUid &&
+                         (request.auth.uid == userId || request.auth.uid == friendUid) &&
+                         incoming().keys().hasAll(['friendUid', 'displayName', 'friendCode', 'skillRating', 'createdAt']) &&
+                         incoming().keys().hasOnly(['friendUid', 'displayName', 'friendCode', 'skillRating', 'createdAt']) &&
+                         isValidFriendEntry(incoming(), friendUid) &&
+                         isAcceptedRequestBetween(userId, friendUid);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(friendUid) &&
+                         request.auth.uid == userId &&
+                         isValidFriendEntry(incoming(), friendUid) &&
+                         incoming().friendUid == existing().friendUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'skillRating']);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(friendUid) &&
+                         (request.auth.uid == userId || request.auth.uid == friendUid);
+      }
+    }
+
+    // --- Non-PII Public Player Cards (Friend Code Lookup) ---
+    match /public_players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() &&
+                     request.query.limit != null &&
+                     request.query.limit <= 10 &&
+                     resource.data.friendCode is string;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'friendCode', 'skillRating', 'rankTier', 'totalWins', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'friendCode', 'skillRating', 'rankTier', 'totalWins', 'createdAt', 'updatedAt']) &&
+                       isValidPublicPlayerCard(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidPublicPlayerCard(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'friendCode', 'skillRating', 'rankTier', 'totalWins', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // --- Symmetric Friend Requests ({fromUid}_{toUid}) ---
+    match /friend_requests/{requestId} {
+      allow get: if isSignedIn() &&
+                    isValidId(requestId) &&
+                    (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().keys().hasAll(['fromUid', 'fromName', 'fromFriendCode', 'fromSkill', 'toUid', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['fromUid', 'fromName', 'fromFriendCode', 'fromSkill', 'toUid', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidFriendRequest(incoming()) &&
+                       incoming().fromUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       requestId == incoming().fromUid + '_' + incoming().toUid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidFriendRequest(incoming()) &&
+                       existing().toUid == request.auth.uid &&
+                       existing().status == 'PENDING' &&
+                       incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                       incoming().fromUid == existing().fromUid &&
+                       incoming().fromName == existing().fromName &&
+                       incoming().fromFriendCode == existing().fromFriendCode &&
+                       incoming().fromSkill == existing().fromSkill &&
+                       incoming().toUid == existing().toUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+    }
+
+    // --- Peer-to-Peer Coin Gifts (Accepted Friends Only) ---
+    match /coin_gifts/{giftId} {
+      allow get: if isSignedIn() &&
+                    isValidId(giftId) &&
+                    (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(giftId) &&
+                       incoming().keys().hasAll(['fromUid', 'fromName', 'toUid', 'amount', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['fromUid', 'fromName', 'toUid', 'amount', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidCoinGift(incoming()) &&
+                       incoming().fromUid == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(incoming().toUid));
+
+      allow update: if isSignedIn() &&
+                       isValidId(giftId) &&
+                       isValidCoinGift(incoming()) &&
+                       existing().toUid == request.auth.uid &&
+                       existing().status == 'PENDING' &&
+                       incoming().status == 'CLAIMED' &&
+                       incoming().fromUid == existing().fromUid &&
+                       incoming().fromName == existing().fromName &&
+                       incoming().toUid == existing().toUid &&
+                       incoming().amount == existing().amount &&
+                       (!('note' in existing()) ? !('note' in incoming()) : incoming().note == existing().note) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(giftId) &&
+                       existing().toUid == request.auth.uid &&
+                       existing().status == 'CLAIMED';
+    }
+  }
+}

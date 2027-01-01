@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Cloud-synced private player progress, coin wallet balance, and lifetime range statistics for ShatterZing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase Auth UID owning this profile (immutable)." },
+        "displayName": { "type": "string", "description": "Player's display name (1 to 18 characters)." },
+        "highScore": { "type": "integer", "description": "Highest single-match score achieved." },
+        "walletCoins": { "type": "integer", "description": "Persistent purchased coin wallet balance." },
+        "totalMatchesPlayed": { "type": "integer", "description": "Total completed or forfeited matches." },
+        "totalWins": { "type": "integer", "description": "Total matches won." },
+        "totalDiscsShot": { "type": "integer", "description": "Lifetime count of shattered target discs." },
+        "bestCombo": { "type": "integer", "description": "Longest consecutive hit streak achieved." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client MUST submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client MUST submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "highScore", "walletCoins", "totalMatchesPlayed", "totalWins", "totalDiscsShot", "bestCombo", "createdAt", "updatedAt"]
+    },
+    "PublicPlayerCard": {
+      "title": "PublicPlayerCard",
+      "description": "Non-PII public lookup card so signed-in players can find and add friends by Friend Code.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "friendCode": { "type": "string", "description": "6-character alphanumeric friend code (e.g. SZ4K8P)." },
+        "skillRating": { "type": "integer" },
+        "rankTier": { "type": "string", "enum": ["ROOKIE", "SHARPSHOOTER", "ACE", "LEGEND"] },
+        "totalWins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "friendCode", "skillRating", "rankTier", "totalWins", "createdAt", "updatedAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Accepted friend record stored privately under each user's friends subcollection.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "friendCode": { "type": "string" },
+        "skillRating": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendUid", "displayName", "friendCode", "skillRating", "createdAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Symmetric friend request between two players keyed as {fromUid}_{toUid}.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromFriendCode": { "type": "string" },
+        "fromSkill": { "type": "integer" },
+        "toUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromName", "fromFriendCode", "fromSkill", "toUid", "status", "createdAt", "updatedAt"]
+    },
+    "CoinGift": {
+      "title": "CoinGift",
+      "description": "Peer-to-peer coin gift sent between accepted friends (5 to 500 coins).",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "toUid": { "type": "string" },
+        "amount": { "type": "integer" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "CLAIMED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromName", "toUid", "amount", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private per-user game account document holding synced progress and stats."
+    },
+    "/public_players/{userId}": {
+      "schema": { "$ref": "#/entities/PublicPlayerCard" },
+      "description": "Non-PII public lookup card for adding friends by friend code."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Private per-user list of accepted friends."
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Pending and resolved friend requests between players."
+    },
+    "/coin_gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/CoinGift" },
+      "description": "Pending and claimed coin gifts shared between accepted friends."
+    }
+  }
+}

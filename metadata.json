@@ -1,0 +1,6 @@
+{
+  "name": "ShatterZing",
+  "description": "Fast-paced outdoor clay disc shooting arcade game with upgrades, procedural sound, solo mode, and free online room multiplayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
